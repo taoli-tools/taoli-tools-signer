@@ -1,6 +1,7 @@
 import { mnemonicToSeed } from '@scure/bip39'
 import {
   type Address,
+  type CompiledTransactionMessage,
   createKeyPairSignerFromPrivateKeyBytes,
   getCompiledTransactionMessageCodec,
   getTransactionCodec,
@@ -27,11 +28,9 @@ export const SVM: Platform<Address> = async (mnemonic, passphrase) => {
     async signTransaction(transaction) {
       const tx = transactionCodec.decode(transaction) as Transaction & TransactionWithLifetime
 
-      const { instructions, staticAccounts } = compiledTransactionMessageCodec.decode(
-        tx.messageBytes,
-      )
-      for (const instruction of instructions) {
-        const programId = staticAccounts[instruction.programAddressIndex]
+      const message = compiledTransactionMessageCodec.decode(tx.messageBytes)
+      for (const programIndex of getProgramIndices(message)) {
+        const programId = message.staticAccounts[programIndex]
         if (!programId || !allowlist.has(programId)) {
           throw new TTSError('Forbidden program')
         }
@@ -40,6 +39,19 @@ export const SVM: Platform<Address> = async (mnemonic, passphrase) => {
       const signedTransaction = await signTransaction([keyPair], tx)
       return new Uint8Array(transactionCodec.encode(signedTransaction))
     },
+  }
+}
+
+function getProgramIndices(message: CompiledTransactionMessage): number[] {
+  switch (message.version) {
+    case 'legacy':
+    case 0:
+      return message.instructions.map((instruction) => instruction.programAddressIndex)
+    case 1:
+      return message.instructionHeaders.map((header) => header.programAccountIndex)
+    default:
+      // Refuse message versions we can't inspect rather than signing them unchecked.
+      throw new TTSError('Unsupported transaction version')
   }
 }
 

@@ -11,7 +11,7 @@
     "prepare": "command -v prek >/dev/null 2>&1 && prek install || true"
   },
   "dependencies": {
-    "@solana/kit": "4.0.0",
+    "@solana/kit": "8.6.0",
     "hono": "4.13.19",
     "memoize": "11.0.0",
     "micro-key-producer": "0.10.2",
