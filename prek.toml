@@ -15,13 +15,14 @@ name = "oxlint"
 language = "system"
 entry = "oxlint --fix --deny-warnings"
 types_or = ["javascript", "jsx", "tsx", "ts"]
+exclude = "^worker-configuration\\.d\\.ts$"
 priority = 10
 
 [[repos.hooks]]
-id = "tsgo-check"
-name = "tsgo type check"
+id = "tsc-check"
+name = "tsc type check"
 language = "system"
-entry = "tsgo --noEmit"
+entry = "bunx tsc --noEmit"
 types_or = ["ts", "tsx"]
 pass_filenames = false
 priority = 20
