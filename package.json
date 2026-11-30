@@ -12,7 +12,7 @@
   },
   "dependencies": {
     "@solana/kit": "8.6.0",
-    "hono": "4.13.19",
+    "hono": "4.13.21",
     "memoize": "11.0.0",
     "micro-key-producer": "0.10.2",
     "remeda": "2.62.2",
