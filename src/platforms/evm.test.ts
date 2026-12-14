@@ -5,6 +5,7 @@ import {
   encodeFunctionData,
   erc20Abi,
   fromHex,
+  parseAbi,
   type Hex,
   serializeTransaction,
   type TransactionSerializable,
@@ -113,5 +114,45 @@ describe('transaction envelope', () => {
       args: ['0x000000000000000000000000000000000000dEaD', 1n],
     })
     expect(await rejection(sign(USDC, data))).toBe('Forbidden approval')
+  })
+})
+
+const ATTACKER: Address = '0x000000000000000000000000000000000000dEaD'
+const UNIVERSAL_ROUTER: Address = '0x66a9893cc07d91d95644aedd05d03f95e1dba8af'
+const PANCAKE_PERMIT2: Address = '0x31c2F6fcFf4F8759b3Bd5Bf0e1084A055615c768'
+
+const permit2Abi = parseAbi([
+  'function approve(address token, address spender, uint160 amount, uint48 expiration)',
+  'function transferFrom(address from, address to, uint160 amount, address token)',
+])
+
+const permit2Approve = (spender: Address) =>
+  encodeFunctionData({ abi: permit2Abi, functionName: 'approve', args: [USDC, spender, 1n, 1] })
+
+describe('permit2', () => {
+  test('approves an allowlisted router', async () => {
+    expect(await rejection(sign(PERMIT2, permit2Approve(UNIVERSAL_ROUTER)))).toBeUndefined()
+  })
+
+  test('refuses any other spender', async () => {
+    for (const spender of [ATTACKER, PERMIT2, PANCAKE_PERMIT2]) {
+      expect(await rejection(sign(PERMIT2, permit2Approve(spender)))).toBe('Forbidden approval')
+    }
+  })
+
+  test('refuses a router that is not deployed on the chain', async () => {
+    expect(await rejection(sign(PERMIT2, permit2Approve(UNIVERSAL_ROUTER), { chainId: 56 }))).toBe(
+      'Forbidden approval',
+    )
+  })
+
+  test('refuses transferFrom on either Permit2', async () => {
+    const data = encodeFunctionData({
+      abi: permit2Abi,
+      functionName: 'transferFrom',
+      args: [ATTACKER, ATTACKER, 1n, USDC],
+    })
+    expect(await rejection(sign(PERMIT2, data))).toBe('Forbidden function')
+    expect(await rejection(sign(PANCAKE_PERMIT2, data))).toBe('Forbidden function')
   })
 })

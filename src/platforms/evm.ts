@@ -5,8 +5,10 @@ import {
   type Address,
   decodeFunctionData,
   erc20Abi,
+  type Hex,
   fromHex,
   getAddress,
+  parseAbi,
   parseTransaction,
   toHex,
 } from 'viem'
@@ -88,7 +90,12 @@ export const EVM: Platform<Address> = async (mnemonic, passphrase) => {
         throw new TTSError('Forbidden value')
       }
 
-      if (!allowlist[getAddress(tx.to)]?.has(chainId)) {
+      const to = getAddress(tx.to)
+      if (allowlist[to]?.has(chainId)) {
+        if (permit2s.has(to)) {
+          assertPermit2Approval(tx.data, chainId)
+        }
+      } else {
         let data
         try {
           data = decodeFunctionData({ abi: erc20Abi, data: tx.data })
@@ -103,6 +110,27 @@ export const EVM: Platform<Address> = async (mnemonic, passphrase) => {
       const signedTransaction = await account.signTransaction(tx)
       return fromHex(signedTransaction, 'bytes')
     },
+  }
+}
+
+const permit2Abi = parseAbi([
+  'function approve(address token, address spender, uint160 amount, uint48 expiration)',
+])
+
+/**
+ * Permit2 holds the allowance of every token approved to it, so it may only pass that allowance on
+ * to an allowlisted router. Its transferFrom, permit and the rest are refused: with them the caller
+ * could move the tokens straight to an address of its own.
+ */
+function assertPermit2Approval(data: Hex, chainId: number) {
+  let spender: Address
+  try {
+    ;[, spender] = decodeFunctionData({ abi: permit2Abi, data }).args
+  } catch {
+    throw new TTSError('Forbidden function')
+  }
+  if (permit2s.has(getAddress(spender)) || !allowlist[getAddress(spender)]?.has(chainId)) {
+    throw new TTSError('Forbidden approval')
   }
 }
 
@@ -349,3 +377,10 @@ const allowlist: Record<Address, Set<number>> = mapKeys(
   },
   (key) => getAddress(key),
 )
+
+// Uniswap's Permit2, and PancakeSwap's on most chains and on zkSync
+const permit2s = new Set<Address>([
+  '0x000000000022D473030F116dDEE9F6B43aC78BA3',
+  '0x31c2F6fcFf4F8759b3Bd5Bf0e1084A055615c768',
+  '0x686FD50007EaA636F01154d660b96110B6bFe351',
+])
