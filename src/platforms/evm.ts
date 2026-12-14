@@ -73,22 +73,30 @@ export const EVM: Platform<Address> = async (mnemonic, passphrase) => {
         throw new TTSError('Invalid transaction')
       }
 
+      // Blob and EIP-7702 transactions carry extra authority we never need for a swap.
+      if (tx.type !== 'legacy' && tx.type !== 'eip2930' && tx.type !== 'eip1559') {
+        throw new TTSError('Forbidden transaction type')
+      }
+
+      // Without EIP-155 replay protection one signature is valid on every chain.
+      const { chainId } = tx
+      if (!chainId) {
+        throw new TTSError('Missing chain id')
+      }
+
       if (tx.value && tx.value !== BigInt(0)) {
         throw new TTSError('Forbidden value')
       }
 
-      const chainId = tx.chainId ?? ethereum.id
       if (!allowlist[getAddress(tx.to)]?.has(chainId)) {
+        let data
         try {
-          const data = decodeFunctionData({ abi: erc20Abi, data: tx.data })
-          if (
-            data.functionName !== 'approve' ||
-            !allowlist[getAddress(data.args[0])]?.has(chainId)
-          ) {
-            throw new TTSError('Forbidden approval')
-          }
+          data = decodeFunctionData({ abi: erc20Abi, data: tx.data })
         } catch {
           throw new TTSError('Forbidden to')
+        }
+        if (data.functionName !== 'approve' || !allowlist[getAddress(data.args[0])]?.has(chainId)) {
+          throw new TTSError('Forbidden approval')
         }
       }
 
