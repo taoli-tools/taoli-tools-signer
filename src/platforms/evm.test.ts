@@ -118,7 +118,7 @@ describe('transaction envelope', () => {
 })
 
 const ATTACKER: Address = '0x000000000000000000000000000000000000dEaD'
-const UNIVERSAL_ROUTER: Address = '0x66a9893cc07d91d95644aedd05d03f95e1dba8af'
+const UNIVERSAL_ROUTER: Address = '0xab863E752Bf67D8DCDD929EaAe9Be9dc83Fb3BbB'
 const PANCAKE_PERMIT2: Address = '0x31c2F6fcFf4F8759b3Bd5Bf0e1084A055615c768'
 
 const permit2Abi = parseAbi([
@@ -135,7 +135,13 @@ describe('permit2', () => {
   })
 
   test('refuses any other spender', async () => {
-    for (const spender of [ATTACKER, PERMIT2, PANCAKE_PERMIT2]) {
+    // The last one is Ethereum's Universal Router v2.0, replaced by v2.2.
+    for (const spender of [
+      ATTACKER,
+      PERMIT2,
+      PANCAKE_PERMIT2,
+      '0x66a9893cc07d91d95644aedd05d03f95e1dba8af',
+    ] as const) {
       expect(await rejection(sign(PERMIT2, permit2Approve(spender)))).toBe('Forbidden approval')
     }
   })
@@ -144,6 +150,24 @@ describe('permit2', () => {
     expect(await rejection(sign(PERMIT2, permit2Approve(UNIVERSAL_ROUTER), { chainId: 56 }))).toBe(
       'Forbidden approval',
     )
+  })
+
+  test('approves the latest routers on Arc and Linea, and PancakeSwap on Robinhood', async () => {
+    const routers: [Address, Address, number][] = [
+      [PERMIT2, '0x8702463e73f74d0b6765aBceb314Ef07aCb92650', 5042],
+      [PERMIT2, '0xDc264714F68d84CF29BC605589405E78bDBE7C9f', 59144],
+      [PANCAKE_PERMIT2, '0x57fc55F719DF19B4b90A03F9D78E1177D002E504', 4663],
+    ]
+    for (const [permit2, router, chainId] of routers) {
+      expect(await rejection(sign(permit2, permit2Approve(router), { chainId }))).toBeUndefined()
+      // Taoli Tools first approves the token to Permit2 itself.
+      const approve = encodeFunctionData({
+        abi: erc20Abi,
+        functionName: 'approve',
+        args: [permit2, 1n],
+      })
+      expect(await rejection(sign(USDC, approve, { chainId }))).toBeUndefined()
+    }
   })
 
   test('refuses transferFrom on either Permit2', async () => {

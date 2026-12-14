@@ -15,6 +15,7 @@ import {
 import { hdKeyToAccount } from 'viem/accounts'
 import {
   arbitrum,
+  arc,
   aurora,
   avalanche,
   base,
@@ -259,7 +260,8 @@ const allowlist: Record<Address, Set<number>> = mapKeys(
     '0xa00F34A632630EFd15223B1968358bA4845bEEC7': new Set([zora.id]),
     '0x541aB7c31A119441eF3575F6973277DE0eF460bd': new Set([worldchain.id]),
     '0x4b2ab38dbf28d31d467aa8993f6c2585981d6804': new Set([monad.id]),
-    '0x182a927119d56008d921126764bf884221b10f59': new Set([xLayer.id]),
+    // Also the latest UniversalRouter on Tempo, at the same address
+    '0x182a927119d56008d921126764bf884221b10f59': new Set([xLayer.id, tempo.id]),
     '0xb73055db2B3A3EaE87a331DD88e4a80b43602690': new Set([megaeth.id]),
     '0x0FBac3c46F6F83B44C7fb4EA986d7309C701D73E': new Set([tempo.id]),
     '0x89e5DB8B5aA49aA85AC63f691524311AEB649eba': new Set([robinhood.id]),
@@ -286,26 +288,23 @@ const allowlist: Record<Address, Set<number>> = mapKeys(
     '0x7e9D53081e961201837336BcD81f52aE92691a8f': new Set([tempo.id]),
     '0x4f0C28f5926AFDA16bf2506D5D9e57Ea190f9bcA': new Set([xLayer.id]),
 
-    // https://developers.uniswap.org/docs/protocols/v4/deployments
-    '0x66a9893cc07d91d95644aedd05d03f95e1dba8af': new Set([ethereum.id]),
-    '0xef740bf23acae26f6492b10de645d6b98dc8eaf3': new Set([unichain.id]),
-    '0x851116d9223fabed8e56c0e6b8ad0c31d98b3507': new Set([optimism.id]),
-    '0x6ff5693b99212da76ad316178a184ab56d299b43': new Set([base.id]),
-    '0xa51afafe0263b40edaef0df8781ea9aa03e381a3': new Set([arbitrum.id]),
-    '0x1095692a6237d83c6a72f3f5efedb9a670c49223': new Set([polygon.id]),
-    '0xeabbcb3e8e415306207ef514f660a3f820025be3': new Set([blast.id]),
-    '0x3315ef7ca28db74abadc6c44570efdf06b04b020': new Set([zora.id]),
-    '0x8ac7bee993bb44dab564ea4bc9ea67bf9eb5e743': new Set([worldchain.id]),
-    '0x112908dac86e20e7241b0927479ea3bf935d1fa0': new Set([ink.id]),
-    '0x4cded7edf52c8aa5259a54ec6a3ce7c6d2a455df': new Set([soneium.id]),
-    '0x94b75331ae8d42c1b61065089b7d48fe14aa73b7': new Set([avalanche.id]),
-    '0x1906c1d672b88cd1b9ac7593301ca990f94eae07': new Set([bsc.id]),
-    '0xcb695bc5d3aa22cad1e6df07801b061a05a0233a': new Set([celo.id]),
-    '0xda00ae15d3a71466517129255255db7c0c0956d3': new Set([xLayer.id]),
-    '0x0d97dc33264bfc1c226207428a79b26757fb9dc3': new Set([monad.id]),
-    '0x47837eb80db5908eabba9105626d9b348bea7b02': new Set([megaeth.id]),
-    '0xa2dc7d0266f0cc50b3eeaf36c9bfcecff1beea91': new Set([tempo.id]),
-    '0x8876789976decbfcbbbe364623c63652db8c0904': new Set([robinhood.id]),
+    // https://developers.uniswap.org/deployments.json: the latest UniversalRouter on each chain,
+    // v2.2 where it is deployed and v2.1.2 elsewhere
+    '0xab863E752Bf67D8DCDD929EaAe9Be9dc83Fb3BbB': new Set([ethereum.id]),
+    '0xBE2257d1aAfBE6B73F67A9ac971C2F0B344Bb3c5': new Set([base.id]),
+    '0x315e413A11AB0df498eF83873012430ca36638Ae': new Set([ink.id]),
+    '0xD1b797D92d87B688193A2B976eFc8D577D204343': new Set([unichain.id]),
+    '0xC09255D86DB563cBc11C2fCf4a0C512e160111B4': new Set([optimism.id]),
+    '0x2d01411773c8C24805306E89A41F7855C3c4Fe65': new Set([arbitrum.id]),
+    '0xDc264714F68d84CF29BC605589405E78bDBE7C9f': new Set([polygon.id, bsc.id, linea.id]),
+    '0xF025e0Fe9E331A0eF05c2ad3C4E9C64b625cda6f': new Set([worldchain.id, zora.id]),
+    '0x661E93cca42AfacB172121EF892830cA3b70F08d': new Set([avalanche.id, soneium.id]),
+    '0xe2023F3FA515cF070e07fD9d51c1d236e07843f4': new Set([celo.id]),
+    '0x1cd182C94fcF42277B80DBB9060F88024809E61E': new Set([xLayer.id]),
+    '0xa6CE4F10d83dBdDAc17E68e1837ca9cE6a1b596e': new Set([monad.id]),
+    '0xAedd1CF4C14e833140A61E9C0d2b73a64795c823': new Set([megaeth.id]),
+    '0x204FAca1764B154221e35c0d20aBb3c525710498': new Set([robinhood.id]),
+    '0x8702463e73f74d0b6765aBceb314Ef07aCb92650': new Set([arc.id]),
     '0x000000000022D473030F116dDEE9F6B43aC78BA3': new Set([
       ethereum.id,
       unichain.id,
@@ -313,7 +312,6 @@ const allowlist: Record<Address, Set<number>> = mapKeys(
       base.id,
       arbitrum.id,
       polygon.id,
-      blast.id,
       zora.id,
       worldchain.id,
       xLayer.id,
@@ -326,6 +324,8 @@ const allowlist: Record<Address, Set<number>> = mapKeys(
       megaeth.id,
       tempo.id,
       robinhood.id,
+      linea.id,
+      arc.id,
     ]),
 
     // https://developer.pancakeswap.finance/contracts/v2/addresses
@@ -358,6 +358,7 @@ const allowlist: Record<Address, Set<number>> = mapKeys(
 
     // https://developer.pancakeswap.finance/contracts/infinity/resources/addresses
     '0xd9c500dff816a1da21a48a732d3498bf09dc9aeb': new Set([bsc.id, base.id]),
+    '0x57fc55F719DF19B4b90A03F9D78E1177D002E504': new Set([robinhood.id]),
 
     // https://developer.pancakeswap.finance/contracts/permit2/addresses
     '0x31c2F6fcFf4F8759b3Bd5Bf0e1084A055615c768': new Set([
@@ -369,6 +370,7 @@ const allowlist: Record<Address, Set<number>> = mapKeys(
       opBNB.id,
       polygonZkEvm.id,
       scroll.id,
+      robinhood.id,
     ]),
     '0x686FD50007EaA636F01154d660b96110B6bFe351': new Set([zksync.id]),
 
