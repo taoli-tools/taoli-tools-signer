@@ -21,6 +21,29 @@ Supports multiple EVM chains and Solana.
 - [OKX DEX](https://web3.okx.com/dex-swap)
 - [Binance Web3](https://web3.binance.com/en/swap)
 
+## Security model
+
+The signer signs for whoever holds an API key's secret and passes its IP restriction. On Taoli Tools
+that is the Taoli Tools page in your browser, which runs code this repository can't show you.
+
+What the signer guarantees is that **nothing it signs can take effect without showing up on chain**:
+
+- It signs transactions only: no messages, no typed data (EIP-712 permits and orders), no EIP-7702
+  authorizations. Your mnemonic never leaves it. A signed transaction does nothing until it is
+  broadcast, and then it is public, on the chain it was signed for, from your address.
+- EVM transactions must carry an EIP-155 chain id, so they can't be replayed on a chain you don't
+  watch, and can't be blob or EIP-7702 transactions, which would let later transfers happen without
+  your signature.
+
+It does **not** stop a malicious caller from moving your funds. The contract allowlist, the ERC20
+approval check and the limit of Permit2 to `approve` only rule out the most direct transfers; a
+swap's recipient, minimum output and route are not checked. Watch your signer address on a block
+explorer, keep only working capital in it, and use an IP restriction against everyone else who might
+get hold of the secret.
+
+To check that the code you reviewed is the code that signs, deploy a pinned image and verify it (see
+step 8 of the Docker deployment), or build it yourself.
+
 ## The Keychain file
 
 ```toml
