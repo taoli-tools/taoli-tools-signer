@@ -41,7 +41,7 @@ Two deployment methods, choose one on your own.
 
 ### Deploy to Cloudflare Workers
 
-1. Click [![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https%3A%2F%2Fgithub.com%2Faliez-ren%2Ftaoli-tools-signer)
+1. Click [![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https%3A%2F%2Fgithub.com%2Ftaoli-tools%2Ftaoli-tools-signer)
 
 2. Add secret `KEYCHAIN` to Worker: https://developers.cloudflare.com/workers/configuration/secrets/#via-the-dashboard
    <img width="1462" alt="image" src="https://github.com/user-attachments/assets/27b83187-0398-4af5-84cf-d65c8e0569f0" />
@@ -95,14 +95,20 @@ Two deployment methods, choose one on your own.
    docker network create --driver overlay --internal nonet
    ```
 
-8. Pull docker image and run.
+8. Pull the image of the commit you reviewed, check that this repository's workflow built it, and run it.
+   Each commit on `main` is published as `sha-<full commit hash>`. Pin that tag (or the digest) rather
+   than `latest`, which moves with every push.
 
    ```bash
-   docker pull ghcr.io/taoli-tools/taoli-tools-signer:latest
+   IMAGE=ghcr.io/taoli-tools/taoli-tools-signer:sha-<full commit hash>
+   docker pull $IMAGE
+   gh attestation verify oci://$IMAGE --repo taoli-tools/taoli-tools-signer
    docker service rm taoli-tools-signer
-   docker service create --name=taoli-tools-signer --secret=KEYCHAIN --secret=CERT.pem --secret=KEY.pem -p=443:443 --network nonet ghcr.io/taoli-tools/taoli-tools-signer:latest
+   docker service create --name=taoli-tools-signer --secret=KEYCHAIN --secret=CERT.pem --secret=KEY.pem -p=443:443 --network nonet $IMAGE
    docker service logs -f taoli-tools-signer
    ```
+
+   Or build the image yourself from the reviewed commit: `docker build -t taoli-tools-signer .`
 
 9. In this case, `Signer URL` is `https://localhost/your-api-key` and `Signer Secret` is `your api secret`.
 
