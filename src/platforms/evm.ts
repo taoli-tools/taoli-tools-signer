@@ -5,8 +5,10 @@ import {
   type Address,
   decodeFunctionData,
   erc20Abi,
+  type Hex,
   fromHex,
   getAddress,
+  parseAbi,
   parseTransaction,
   toHex,
 } from 'viem'
@@ -73,28 +75,62 @@ export const EVM: Platform<Address> = async (mnemonic, passphrase) => {
         throw new TTSError('Invalid transaction')
       }
 
+      // Blob and EIP-7702 transactions carry extra authority we never need for a swap.
+      if (tx.type !== 'legacy' && tx.type !== 'eip2930' && tx.type !== 'eip1559') {
+        throw new TTSError('Forbidden transaction type')
+      }
+
+      // Without EIP-155 replay protection one signature is valid on every chain.
+      const { chainId } = tx
+      if (!chainId) {
+        throw new TTSError('Missing chain id')
+      }
+
       if (tx.value && tx.value !== BigInt(0)) {
         throw new TTSError('Forbidden value')
       }
 
-      const chainId = tx.chainId ?? ethereum.id
-      if (!allowlist[getAddress(tx.to)]?.has(chainId)) {
+      const to = getAddress(tx.to)
+      if (allowlist[to]?.has(chainId)) {
+        if (permit2s.has(to)) {
+          assertPermit2Approval(tx.data, chainId)
+        }
+      } else {
+        let data
         try {
-          const data = decodeFunctionData({ abi: erc20Abi, data: tx.data })
-          if (
-            data.functionName !== 'approve' ||
-            !allowlist[getAddress(data.args[0])]?.has(chainId)
-          ) {
-            throw new TTSError('Forbidden approval')
-          }
+          data = decodeFunctionData({ abi: erc20Abi, data: tx.data })
         } catch {
           throw new TTSError('Forbidden to')
+        }
+        if (data.functionName !== 'approve' || !allowlist[getAddress(data.args[0])]?.has(chainId)) {
+          throw new TTSError('Forbidden approval')
         }
       }
 
       const signedTransaction = await account.signTransaction(tx)
       return fromHex(signedTransaction, 'bytes')
     },
+  }
+}
+
+const permit2Abi = parseAbi([
+  'function approve(address token, address spender, uint160 amount, uint48 expiration)',
+])
+
+/**
+ * Permit2 holds the allowance of every token approved to it, so it may only pass that allowance on
+ * to an allowlisted router. Its transferFrom, permit and the rest are refused: with them the caller
+ * could move the tokens straight to an address of its own.
+ */
+function assertPermit2Approval(data: Hex, chainId: number) {
+  let spender: Address
+  try {
+    ;[, spender] = decodeFunctionData({ abi: permit2Abi, data }).args
+  } catch {
+    throw new TTSError('Forbidden function')
+  }
+  if (permit2s.has(getAddress(spender)) || !allowlist[getAddress(spender)]?.has(chainId)) {
+    throw new TTSError('Forbidden approval')
   }
 }
 
@@ -341,3 +377,10 @@ const allowlist: Record<Address, Set<number>> = mapKeys(
   },
   (key) => getAddress(key),
 )
+
+// Uniswap's Permit2, and PancakeSwap's on most chains and on zkSync
+const permit2s = new Set<Address>([
+  '0x000000000022D473030F116dDEE9F6B43aC78BA3',
+  '0x31c2F6fcFf4F8759b3Bd5Bf0e1084A055615c768',
+  '0x686FD50007EaA636F01154d660b96110B6bFe351',
+])

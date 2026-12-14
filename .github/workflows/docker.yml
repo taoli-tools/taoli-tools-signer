@@ -13,6 +13,7 @@ jobs:
       contents: read
       packages: write
       attestations: write
+      artifact-metadata: write
       id-token: write
 
     steps:
@@ -33,6 +34,7 @@ jobs:
         uses: docker/setup-buildx-action@v4
 
       - name: Build and Push to Registries
+        id: push
         uses: docker/build-push-action@v7
         with:
           push: true
@@ -45,3 +47,12 @@ jobs:
             org.opencontainers.image.revision=${{ github.sha }}
           cache-from: type=gha
           cache-to: type=gha,mode=max
+
+      # Lets anyone check that an image was built by this workflow from this repository:
+      # gh attestation verify oci://ghcr.io/<owner>/taoli-tools-signer@sha256:... --repo <owner>/taoli-tools-signer
+      - name: Attest Build Provenance
+        uses: actions/attest@v4
+        with:
+          subject-name: ghcr.io/${{ github.repository }}
+          subject-digest: ${{ steps.push.outputs.digest }}
+          push-to-registry: true
