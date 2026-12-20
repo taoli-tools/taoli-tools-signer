@@ -16,5 +16,5 @@
   "env": {
     "builtin": true
   },
-  "ignorePatterns": ["worker-configuration.d.ts"]
+  "ignorePatterns": [".cloudflare/**"]
 }

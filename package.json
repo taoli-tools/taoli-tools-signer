@@ -4,11 +4,14 @@
   "type": "module",
   "module": "index.ts",
   "scripts": {
-    "dev": "wrangler dev src/index.ts",
-    "typecheck": "wrangler types && tsc",
+    "dev": "cf dev",
+    "typecheck": "cf workers types && tsc",
     "fmt": "oxfmt --write .",
     "lint": "oxlint . --fix --deny-warnings",
-    "prepare": "command -v prek >/dev/null 2>&1 && prek install || true"
+    "prepare": "command -v prek >/dev/null 2>&1 && prek install || true",
+    "build": "cf build",
+    "deploy": "cf deploy",
+    "cf-typegen": "cf workers types"
   },
   "dependencies": {
     "@solana/kit": "8.6.0",
@@ -21,8 +24,10 @@
     "zod": "4.6.7"
   },
   "devDependencies": {
+    "@cloudflare/vite-plugin": "2.2.0",
     "@types/bun": "1.4.5",
+    "cf": "1.2.0",
     "typescript": "7.0.2",
-    "wrangler": "4.169.1"
+    "vite": "8.4.4"
   }
 }

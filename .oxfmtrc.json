@@ -12,5 +12,5 @@
   "arrowParens": "always",
   "bracketSameLine": false,
   "bracketSpacing": true,
-  "ignorePatterns": ["worker-configuration.d.ts"]
+  "ignorePatterns": [".cloudflare/**"]
 }

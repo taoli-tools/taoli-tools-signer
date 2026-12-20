@@ -27,9 +27,12 @@ report.[0-9]_.[0-9]_.[0-9]_.[0-9]_.json
 # Finder (MacOS) folder config
 .DS_Store
 
-# Wrangler
-.wrangler
-.dev.vars
+# Cloudflare
+.dev.vars*
+!.dev.vars.example
+.env*
+!.env.example
+.cloudflare/
 
 # TLS Certificate
 *.pem
